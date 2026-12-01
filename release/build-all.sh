@@ -651,6 +651,14 @@ info "h713-osd $(stat -c %s "$OSD") bytes, $(file -b "$OSD" 2>/dev/null | cut -d
 info "h713-settings $(stat -c %s "$SETTINGS") bytes, $(file -b "$SETTINGS" 2>/dev/null | cut -d, -f1-2)"
 info "h713-afmetric $(stat -c %s "$AF") bytes, $(file -b "$AF" 2>/dev/null | cut -d, -f1-2)"
 info "libh713-repeat $(stat -c %s "$REPEAT") bytes, $(file -b "$REPEAT" 2>/dev/null | cut -d, -f1-2)"
+# The profile `files` (the USB file navigator): its program is cross-built here and laid into the tree by build-rootfs.sh
+# (userspace/h713-files/install.sh). Local change, not for upstream. Without it the launcher's Files entry hides itself.
+if [[ ",$PROFILES," == *,files,* ]]; then
+	FILES="$USERSPACE/h713-files/h713-files.aarch64-linux-gnu"
+	in_container "cd $WORK/userspace/h713-files && make -s -B cross SYSROOT=$(c "$SYSROOT") CROSS_CC=clang" > "$OUT/h713-files-cross.log" 2>&1 || { tail -20 "$OUT/h713-files-cross.log"; die "cross-building h713-files failed (log: $OUT/h713-files-cross.log)"; }
+	[[ -f "$FILES" ]] || die "no $FILES"
+	info "h713-files $(stat -c %s "$FILES") bytes, $(file -b "$FILES" 2>/dev/null | cut -d, -f1-2)"
+fi
 
 # --- 6b. mesa (panfrost only, no LLVM) for the GPU path -----------------------
 # The revision for the source notes of the mesa and libva tarballs comes from here, the host: in the container a git worktree's

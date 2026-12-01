@@ -1,0 +1,19 @@
+#!/bin/sh
+# Exits 0 when the launcher has a free row for "USB files": fewer than six other entries are on its page. The launcher holds six rows
+# (OSD_LAUNCHER_ROWS) and h713-osd refuses a seventh, so an image that has them all - HDMI input, Kodi, Browser, Desktop, Settings and
+# Standby - would not open its launcher at all. Free a row (`--lean-launcher` of tools/x1bq-stick, or remove an entry's file) and it appears.
+D=${H713_LAUNCHER_D:-/etc/h713/launcher.d}
+[ -x "${H713_FILES_BIN:-/usr/local/bin/h713-files}" ] || exit 1	# the program is part of the image only when it was built
+n=0
+for f in "$D"/*.conf; do
+	case $f in */40-files.conf|*/45-player.conf) continue ;; esac
+	[ -r "$f" ] || continue
+	show=$(sed -n 's/^[[:space:]]*show[[:space:]]*=[[:space:]]*\([^#]*\).*/\1/p' "$f" | head -n1)
+	if [ -n "$show" ]; then
+		# the entry's own condition, run as h713-keys runs it (no shell)
+		# shellcheck disable=SC2086
+		$show >/dev/null 2>&1 || continue
+	fi
+	n=$((n + 1))
+done
+[ "$n" -lt 6 ]

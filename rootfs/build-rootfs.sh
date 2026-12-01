@@ -844,6 +844,13 @@ else
 	MODROOT="$MODROOT" H713_TV_SRC="$H713_TV_SRC" H713_BOARD="$BOARD" H713_VARIANT="$VARIANT" \
 	H713_TV_BIN="$H713_TV_BIN" H713_PQ_SRC="$H713_PQ_SRC" H713_CRUST_BIN="$CRUST_BIN" H713_STANDBY="$STANDBY" \
 		"$PROJECT_SCRIPT" "$TREE"
+	# The profile `files`: add the cross-built program of the USB file navigator (release/build-all.sh builds it). Local
+	# change, not for upstream: without this step the profile's launcher entry hides itself.
+	if [[ ",$PROFILES," == *,files,* ]]; then
+		H713_FILES_INSTALL="$PROJECT_ROOT/userspace/h713-files/install.sh"
+		[[ -x "$H713_FILES_INSTALL" ]] || die "profile files: $H713_FILES_INSTALL is missing"
+		"$H713_FILES_INSTALL" "$TREE" || die "profile files: laying in h713-files failed (cross-build it: make -C userspace/h713-files cross SYSROOT=...)"
+	fi
 fi
 
 # --- 5b. ld.so cache --------------------------------------------------------

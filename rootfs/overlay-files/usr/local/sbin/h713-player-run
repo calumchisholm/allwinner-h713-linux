@@ -1,0 +1,25 @@
+#!/bin/sh
+# h713-player-run - what h713-player.service runs (profile files).
+#   h713-player-run          mpv, full screen, on the playlist h713-files wrote (run under cage by the unit)
+#   h713-player-run done     ExecStopPost: hand mpv's exit status to h713-files, which waits for the unit
+# mpv's own exit status says how it ended: 0 for Back and for the end of the list, 1 to 3 for files it could not play, 4 when it was
+# stopped from outside, 8 for Home (the player's key map). h713-files reads it from /run/h713-files/last-exit; no file means the unit was stopped from outside (another mode,
+# a sleep) and the page is not to come back.
+RUN=${H713_FILES_RUN:-/run/h713-files}
+OWN=${RUNTIME_DIRECTORY:-/run/h713-player}
+
+# ExecStopPost runs as root, and $OWN belongs to the player user, whose mpv parses files from outside: what is in $OWN/exit is not
+# to be trusted. Only a plain file is read (never a link), at most four characters of it, and only the digits are kept; nothing is
+# copied. A value that is not a number leaves no last-exit, which h713-files takes for a stop from outside.
+if [ "$1" = done ]; then
+	[ "$(stat -c %F "$OWN/exit" 2>/dev/null)" = "regular file" ] || exit 0
+	code=$(head -c 4 "$OWN/exit" 2>/dev/null | tr -cd '0-9')
+	[ -n "$code" ] && printf '%s\n' "$code" > "$RUN/last-exit"
+	exit 0
+fi
+
+start=$(cat "$RUN/start" 2>/dev/null || echo 0)
+mpv --fullscreen --no-terminal --no-osc --no-input-default-bindings --input-conf=/etc/h713/player-input.conf \
+    --audio-display=no --save-position-on-quit=no --osd-playing-msg='${filename}' --osd-duration=2500 \
+    --keep-open=no --playlist="$RUN/play.m3u" --playlist-start="$start"
+echo $? > "$OWN/exit"

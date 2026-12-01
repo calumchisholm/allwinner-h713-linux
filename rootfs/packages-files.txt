@@ -1,0 +1,8 @@
+# packages-files.txt - profile `files` (build-rootfs.sh --profile media,desktop,files), on top of packages.txt.
+#
+# The USB file navigator (userspace/h713-files, docs/tools/h713-files.md): a launcher entry that lists the USB drives and plays what
+# is on them in mpv under cage. Optional: an image without this profile has no entry, no unit and no program of this. It needs the
+# `desktop` profile's cage, seatd, h713-warp and launcher, and wants the `media` profile's VA-API wiring and /etc/mpv/mpv.conf (without
+# them mpv decodes in software). Same format as packages.txt.
+
+mpv                          # the player: the `media` profile has it already; named here so that `desktop,files` is complete

@@ -1,0 +1,49 @@
+# h713-player.service - mpv under cage on the panel (profile files; h713-files starts it for a file on a USB drive).
+#
+# Built like h713-kodi.service, whose long comment explains the road: cage is a Wayland client of h713-warp's server, h713-warp draws its
+# pictures through the keystone, h713-tv stays the DRM master, and the HDMI ring comes back two seconds after the client is gone.
+# * A mode unit, named by launcher.d/45-player.conf (an entry that is never shown): h713-mode ends it for `hdmi` and for a sleep, the
+#   launcher's choice of another mode ends it (Conflicts=), and starting it ends Kodi, the browser and the desktop.
+# * No Conflicts=sleep.target: h713-sleep-pre/-post end every mode unit that a launcher.d file names and start it again after the wake.
+#   (A player that is started again after a sleep plays the playlist from its start; h713-files has ended by then.)
+# * The playlist is /run/h713-files/play.m3u, the place in it /run/h713-files/start; h713-files (root) writes both before it starts this
+#   unit. mpv's exit status goes to /run/h713-files/last-exit by ExecStopPost, which is how h713-files tells Back from a stop.
+# * Not root: mpv parses files from outside. The system user h713-player (usr/lib/sysusers.d/h713-player.conf) with the groups the devices
+#   ask for; the drives are mounted read-only by h713-files and readable by everybody (fmask 0133 for FAT).
+# * The VA-API wiring is the drop-in h713-player.service.d/10-h713-media-env.conf, a symlink as Kodi's.
+[Unit]
+Description=mpv under cage on the panel (a Wayland client of h713-warp)
+Documentation=file:/usr/local/share/h713/systemd/h713-media-env.conf
+Requires=seatd.service
+After=seatd.service
+BindsTo=h713-warp.service
+After=h713-warp.service
+Conflicts=h713-kodi.service h713-browser.service h713-desktop.service
+After=h713-kodi.service h713-browser.service h713-desktop.service
+
+[Service]
+Type=simple
+User=h713-player
+Group=h713-player
+SupplementaryGroups=video render audio
+StateDirectory=h713-player
+RuntimeDirectory=h713-player
+RuntimeDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+Environment=XDG_RUNTIME_DIR=/run/h713-player
+Environment=HOME=/var/lib/h713-player
+Environment=LIBSEAT_BACKEND=seatd
+Environment=WAYLAND_DISPLAY=/run/h713-warp/wayland
+Environment=WLR_BACKENDS=wayland,libinput
+Environment=WLR_RENDER_DRM_DEVICE=/dev/dri/by-path/platform-1800000.gpu-render
+Environment=WLR_RENDERER=gles2
+Environment=LD_PRELOAD=/usr/local/lib/h713/libh713-repeat.so
+ExecStartPre=+/usr/local/sbin/h713-kodi-switch source
+ExecStart=/usr/bin/cage -- /usr/local/sbin/h713-player-run
+ExecStopPost=+/usr/local/sbin/h713-player-run done
+KillSignal=SIGTERM
+TimeoutStopSec=10s
